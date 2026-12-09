@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUIZ ARENA</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #111827;
+    padding: 22px;
+    border-bottom: 1px solid #334155;
+}
+
+h1 {
+    color: #2dd4bf;
+    margin: 0;
+    letter-spacing: 3px;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+nav {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    flex-wrap: wrap;
+    background: #111827;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 14px 20px;
+    background: #0d9488;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #14b8a6;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.secondary {
+    background: #334155;
+}
+
+.danger {
+    background: #b91c1c;
+}
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+}
+
+.card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 16px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 13px;
+    margin: 8px 0 16px;
+    background: #0f172a;
+    color: white;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    font-size: 16px;
+}
+
+.points {
+    color: #facc15;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(240px, 1fr));
+    gap: 15px;
+}
+
+.answer {
+    width: 100%;
+    margin: 6px 0;
+    text-align: left;
+    background: #334155;
+}
+
+.correct {
+    background: #15803d !important;
+}
+
+.wrong {
+    background: #b91c1c !important;
+}
+
+.muted {
+    color: #94a3b8;
+}
+
+.badge {
+    display: inline-block;
+    background: #164e63;
+    padding: 6px 12px;
+    border-radius: 6px;
+}
+
+img {
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+    display: block;
+    margin: 16px auto;
+}
+
+.progress {
+    background: #334155;
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.progress-bar {
+    background: #2dd4bf;
+    height: 100%;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 15px;
+    border-bottom: 1px solid #475569;
+}
+
+.timer {
+    color: #facc15;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>QUIZ ARENA</h1>
+    <p class="muted">CREATE · PLAY · COMPETE</p>
+    <div id="points" class="points">0 P</div>
+</header>
+
+<nav>
+    <button onclick="showHome()">홈</button>
+    <button onclick="showGames()">게임 선택</button>
+    <button onclick="showCreator()">게임 제작</button>
+    <button onclick="showRanking()">순위표</button>
+    <button onclick="showSettings()">설정</button>
+</nav>
+
+<main id="app"></main>
+
+<footer>
+    QUIZ ARENA · VERSION 2.0
+</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+function question(prompt, answer, wrong) {
+    return {
+        prompt: prompt,
+        answer: answer,
+        wrong: wrong,
+        image: ""
+    };
+}
+
+const defaultGames = [
+    {
+        id: "russia",
+        title: "러시아 역사",
+        questions: [
+            question(
+                "키예프 루스의 중심 도시는?",
+                "키예프",
+                ["모스크바", "카잔", "상트페테르부르크"]
+            ),
+            question(
+                "러시아 제국의 대표 수도는?",
+                "상트페테르부르크",
+                ["모스크바", "노브고로드", "민스크"]
+            ),
+            question(
+                "러시아 차르국이 성립한 해는?",
+                "1547년",
+                ["1721년", "882년", "1922년"]
+            ),
+            question(
+                "러시아 제국이 성립한 해는?",
+                "1721년",
+                ["1547년", "1917년", "1991년"]
+            ),
+            question(
+                "러시아 제국의 마지막 차르는?",
+                "니콜라이 2세",
+                ["레닌", "이반 4세", "표트르 1세"]
+            ),
+            question(
+                "소련의 수도는?",
+                "모스크바",
+                ["키예프", "민스크", "레닌그라드"]
+            ),
+            question(
+                "소련이 수립된 해는?",
+                "1922년",
+                ["1914년", "1945년", "1991년"]
+            ),
+            question(
+                "소련 해체 당시 구성 공화국 수는?",
+                "15개",
+                ["12개", "20개", "7개"]
+            ),
+            question(
+                "소련이 해체된 해는?",
+                "1991년",
+                ["1985년", "2000년", "1922년"]
+            ),
+            question(
+                "현대 러시아의 수도는?",
+                "모스크바",
+                ["카잔", "키예프", "소치"]
+            )
+        ]
+    },
+    {
+        id: "china",
+        title: "중국 역사",
+        questions: [
+            question(
+                "기원전 221년 중국을 통일한 왕조는?",
+                "진나라",
+                ["한나라", "당나라", "송나라"]
+            ),
+            question(
+                "한나라를 건국한 인물은?",
+                "유방",
+                ["항우", "조조", "유비"]
+            ),
+            question(
+                "중국 삼국 시대의 세 국가는?",
+                "위·촉·오",
+                ["송·원·명", "진·한·당", "요·금·청"]
+            ),
+            question(
+                "원나라를 세운 인물은?",
+                "쿠빌라이 칸",
+                ["주원장", "누르하치", "유방"]
+            ),
+            question(
+                "명나라를 건국한 인물은?",
+                "주원장",
+                ["이연", "조광윤", "홍타이지"]
+            ),
+            question(
+                "청나라의 몰락을 가져온 혁명은?",
+                "신해혁명",
+                ["문화대혁명", "프랑스 혁명", "10월 혁명"]
+            ),
+            question(
+                "중화민국이 출범한 해는?",
+                "1912년",
+                ["1949년", "1919년", "1927년"]
+            ),
+            question(
+                "중국공산당이 창립된 해는?",
+                "1921년",
+                ["1912년", "1949년", "1937년"]
+            ),
+            question(
+                "중화인민공화국이 수립된 해는?",
+                "1949년",
+                ["1945년", "1912년", "1978년"]
+            ),
+            question(
+                "개혁개방을 주도한 지도자는?",
+                "덩샤오핑",
+                ["쑨원", "장제스", "유방"]
+            )
+        ]
+    },
+    {
+        id: "world",
+        title: "세계 수도 퀴즈",
+        questions: [
+            question(
+                "대한민국의 수도는?",
+                "서울",
+                ["부산", "인천", "대전"]
+            ),
+            question(
+                "일본의 수도는?",
+                "도쿄",
+                ["오사카", "교토", "나고야"]
+            ),
+            question(
+                "미국의 수도는?",
+                "워싱턴 D.C.",
+                ["뉴욕", "보스턴", "시카고"]
+            ),
+            question(
+                "중국의 수도는?",
+                "베이징",
+                ["상하이", "난징", "광저우"]
+            ),
+            question(
+                "프랑스의 수도는?",
+                "파리",
+                ["리옹", "마르세유", "니스"]
+            )
+        ]
+    }
+];
+
+let db = {
+    player: "PLAYER 1",
+    scores: {"PLAYER 1": 0},
+    games: defaultGames
+};
+
+try {
+    const saved = localStorage.getItem("quizArenaV2");
+    if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.games && parsed.scores) {
+            db = parsed;
+        }
+    }
+} catch (error) {
+    console.warn("저장 데이터 불러오기 실패", error);
+}
+
+let currentGame = null;
+let gameMode = "choice";
+let index = 0;
+let correctCount = 0;
+let earnedPoints = 0;
+let answered = false;
+let timer = null;
+let timeLeft = 15;
+let draftQuestions = [];
+let draftImage = "";
+
+function save() {
+    try {
+        localStorage.setItem(
+            "quizArenaV2",
+            JSON.stringify(db)
+        );
+    } catch (error) {
+        alert("저장 공간이 부족하거나 저장이 제한되었습니다.");
+    }
+}
+
+function escapeHTML(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function updatePoints() {
+    $("points").textContent =
+        db.player + " · " +
+        (db.scores[db.player] || 0) + " P";
+}
+
+function clearTimer() {
+    if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+    }
+}
+
+function render(html) {
+    clearTimer();
+    $("app").innerHTML = html;
+    updatePoints();
+}
+
+function showHome() {
+    render(`
+        <div class="card">
+            <span class="badge">QUIZ PLATFORM</span>
+            <h2 style="margin-top:20px">
+                퀴즈 아레나에 오신 것을 환영합니다.
+            </h2>
+            <p class="muted">
+                다양한 퀴즈를 제작하고,
+                정답을 맞혀 포인트를 획득하세요.
+            </p>
+            <button onclick="showGames()">
+                게임 시작
+            </button>
+            <button class="secondary"
+                onclick="showCreator()">
+                새 게임 제작
+            </button>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <p>등록된 게임</p>
+                <h2>${db.games.length}개</h2>
+            </div>
+            <div class="card">
+                <p>게임 방식</p>
+                <h2>4종</h2>
+            </div>
+            <div class="card">
+                <p>보유 포인트</p>
+                <h2 class="points">
+                    ${db.scores[db.player] || 0} P
+                </h2>
+            </div>
+        </div>
+    `);
+}
+
+function showGames() {
+    render(`
+        <h2>게임 선택</h2>
+        <div class="card">
+            <label>게임 방식</label>
+            <select id="mode">
+                <option value="choice">객관식</option>
+                <option value="ox">OX 퀴즈</option>
+                <option value="typing">주관식</option>
+                <option value="speed">스피드 퀴즈</option>
+            </select>
+        </div>
+
+        <div class="grid">
+            ${db.games.map((game, i) => `
+                <div class="card">
+                    <span class="badge">QUIZ GAME</span>
+                    <h2 style="margin-top:15px">
+                        ${escapeHTML(game.title)}
+                    </h2>
+                    <p>${game.questions.length}문제</p>
+                    <button onclick="startGame(${i})">
+                        플레이
+                    </button>
+                </div>
+            `).join("")}
+        </div>
+    `);
+}
+
+function shuffle(array) {
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] =
+            [result[j], result[i]];
+    }
+
+    return result;
+}
+
+function startGame(gameIndex) {
+    currentGame = db.games[gameIndex];
+
+    if (!currentGame || !currentGame.questions.length) {
+        alert("등록된 문제가 없습니다.");
+        return;
+    }
+
+    gameMode = $("mode").value;
+    index = 0;
+    correctCount = 0;
+    earnedPoints = 0;
+
+    showQuestion();
+}
+
+function showQuestion() {
+    clearTimer();
+
+    if (index >= currentGame.questions.length) {
+        showResult();
+        return;
+    }
+
+    answered = false;
+
+    const q = currentGame.questions[index];
+    const total = currentGame.questions.length;
+    let answersHTML = "";
+
+    if (gameMode === "typing") {
+        answersHTML = `
+            <input id="typedAnswer"
+                placeholder="정답을 입력하세요">
+            <button onclick="checkTyped()">
+                정답 제출
+            </button>
+        `;
+    } else if (gameMode === "ox") {
+        const isTrue =
+            Math.random() >= 0.5 || !q.wrong.length;
+
+        const wrongAnswer =
+            q.wrong[Math.floor(Math.random() * q.wrong.length)];
+
+        const displayed =
+            isTrue ? q.answer : wrongAnswer;
+
+        answersHTML = `
+            <div class="card">
+                제시된 답:
+                <h2>${escapeHTML(displayed)}</h2>
+            </div>
+            <button class="answer"
+                onclick="submitAnswer(${isTrue}, this)">
+                O · 맞다
+            </button>
+            <button class="answer"
+                onclick="submitAnswer(${!isTrue}, this)">
+                X · 틀리다
+            </button>
+        `;
+    } else {
+        const options = shuffle([
+            q.answer,
+            ...q.wrong
+        ]);
+
+        answersHTML = options.map(option => `
+            <button class="answer"
+                onclick="submitAnswer(
+                    ${option === q.answer}, this
+                )">
+                ${escapeHTML(option)}
+            </button>
+        `).join("");
+    }
+
+    render(`
+        <div class="card">
+            <p class="muted">
+                ${escapeHTML(currentGame.title)}
+            </p>
+
+            <p>문제 ${index + 1} / ${total}</p>
+
+            <div class="progress">
+                <div class="progress-bar"
+                    style="width:${index / total * 100}%">
+                </div>
+            </div>
+
+            ${gameMode === "speed" ?
+                '<div id="timer" class="timer">15초</div>'
+                : ""}
+
+            <h2>${escapeHTML(q.prompt)}</h2>
+
+            ${q.image ?
+                '<img src="' +
+                escapeHTML(q.image) +
+                '" alt="퀴즈 이미지">' : ""}
+
+            <div id="answers">
+                ${answersHTML}
+            </div>
+
+            <div id="feedback"></div>
+            <div id="nextArea"></div>
+        </div>
+
+        <button class="secondary"
+            onclick="quitGame()">
+            게임 종료
+        </button>
+    `);
+
+    if (gameMode === "typing") {
+        $("typedAnswer").addEventListener(
+            "keydown",
+            event => {
+                if (event.key === "Enter") {
+                    checkTyped();
+                }
+            }
+        );
+    }
+
+    if (gameMode === "speed") {
+        timeLeft = 15;
+
+        timer = setInterval(() => {
+            timeLeft--;
+
+            const timerDisplay = $("timer");
+
+            if (timerDisplay) {
+                timerDisplay.textContent =
+                    timeLeft + "초";
+            }
+
+            if (timeLeft <= 0) {
+                clearTimer();
+                submitAnswer(false, null, true);
+            }
+        }, 1000);
+    }
+}
+
+function normalize(text) {
+    return String(text)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
+}
+
+function checkTyped() {
+    if (answered) return;
+
+    const input = $("typedAnswer").value;
+    const answer =
+        currentGame.questions[index].answer;
+
+    submitAnswer(
+        normalize(input) === normalize(answer),
+        null
+    );
+}
+
+function submitAnswer(
+    isCorrect,
+    button,
+    timeout = false
+) {
+    if (answered) return;
+
+    answered = true;
+    clearTimer();
+
+    const q = currentGame.questions[index];
+
+    document.querySelectorAll(
+        "#answers button, #answers input"
+    ).forEach(element => {
+        element.disabled = true;
+    });
+
+    if (isCorrect) {
+        correctCount++;
+        earnedPoints += 100;
+
+        db.scores[db.player] =
+            (db.scores[db.player] || 0) + 100;
+
+        if (button) {
+            button.classList.add("correct");
+        }
+
+        $("feedback").innerHTML = `
+            <h2 style="color:#4ade80">
+                정답! +100 P
+            </h2>
+        `;
+
+        save();
+    } else {
+        if (button) {
+            button.classList.add("wrong");
+        }
+
+        $("feedback").innerHTML = `
+            <h2 style="color:#f87171">
+                ${timeout ? "시간 초과!" : "오답!"}
+            </h2>
+            <p>
+                정답: ${escapeHTML(q.answer)}
+            </p>
+        `;
+    }
+
+    updatePoints();
+
+    $("nextArea").innerHTML = `
+        <button onclick="nextQuestion()">
+            다음
+        </button>
+    `;
+}
+
+function nextQuestion() {
+    if (!answered) return;
+    index++;
+    showQuestion();
+}
+
+function quitGame() {
+    if (confirm("게임을 종료하시겠습니까?")) {
+        clearTimer();
+        showHome();
+    }
+}
+
+function showResult() {
+    const total = currentGame.questions.length;
+    const percent =
+        Math.round(correctCount / total * 100);
+
+    render(`
+        <div class="card"
+            style="text-align:center">
+
+            <span class="badge">GAME COMPLETE</span>
+
+            <h2 style="margin-top:25px">
+                게임 종료
+            </h2>
+
+            <h1 style="font-size:60px">
+                ${percent}%
+            </h1>
+
+            <p>
+                정답 ${correctCount} / ${total}
+            </p>
+
+            <h2 class="points">
+                +${earnedPoints} P
+            </h2>
+
+            <button onclick="showGames()">
+                다른 게임
+            </button>
+
+            <button class="secondary"
+                onclick="showRanking()">
+                순위표
+            </button>
+        </div>
+    `);
+}
+
+function showCreator() {
+    draftQuestions = [];
+    draftImage = "";
+
+    render(`
+        <h2>게임 제작 스튜디오</h2>
+
+        <div class="card">
+            <label>게임 제목</label>
+            <input id="gameTitle"
+                placeholder="예: 러시아 국기 지도 퀴즈">
+
+            <label>문제</label>
+            <textarea id="newQuestion"
+                placeholder="문제를 입력하세요">
+            </textarea>
+
+            <label>정답</label>
+            <input id="newAnswer"
+                placeholder="정답">
+
+            <label>오답 선택지 1</label>
+            <input id="wrong1">
+
+            <label>오답 선택지 2</label>
+            <input id="wrong2">
+
+            <label>오답 선택지 3</label>
+            <input id="wrong3">
+
+            <label>이미지 첨부 (선택)</label>
+            <input id="imageFile"
+                type="file"
+                accept="image/*">
+
+            <img id="imagePreview"
+                style="display:none">
+
+            <button onclick="addQuestion()">
+                문제 추가
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>등록된 문제</h2>
+            <div id="draftList">
+                아직 추가된 문제가 없습니다.
+            </div>
+
+            <button onclick="publishGame()">
+                게임 저장
+            </button>
+        </div>
+    `);
+
+    $("imageFile").addEventListener(
+        "change",
+        loadImage
+    );
+}
+
+function loadImage(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        const image = new Image();
+
+        image.onload = () => {
+            const canvas =
+                document.createElement("canvas");
+
+            const scale = Math.min(
+                1,
+                800 / Math.max(image.width, image.height)
+            );
+
+            canvas.width =
+                Math.round(image.width * scale);
+
+            canvas.height =
+                Math.round(image.height * scale);
+
+            canvas.getContext("2d").drawImage(
+                image,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            draftImage = canvas.toDataURL("image/png");
+
+            if ($("imagePreview")) {
+                $("imagePreview").src = draftImage;
+                $("imagePreview").style.display = "block";
+            }
+        };
+
+        image.onerror = () => {
+            alert("이미지를 불러올 수 없습니다.");
+        };
+
+        image.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function addQuestion() {
+    const prompt =
+        $("newQuestion").value.trim();
+
+    const answer =
+        $("newAnswer").value.trim();
+
+    if (!prompt || !answer) {
+        alert("문제와 정답을 입력하세요.");
+        return;
+    }
+
+    const wrong = [...new Set([
+        $("wrong1").value.trim(),
+        $("wrong2").value.trim(),
+        $("wrong3").value.trim()
+    ].filter(value =>
+        value && normalize(value) !== normalize(answer)
+    ))];
+
+    if (!wrong.length) {
+        alert("오답 선택지를 하나 이상 입력하세요.");
+        return;
+    }
+
+    draftQuestions.push({
+        prompt: prompt,
+        answer: answer,
+        wrong: wrong,
+        image: draftImage
+    });
+
+    ["newQuestion", "newAnswer",
+     "wrong1", "wrong2", "wrong3",
+     "imageFile"].forEach(id => {
+        $(id).value = "";
+    });
+
+    draftImage = "";
+    $("imagePreview").style.display = "none";
+
+    updateDraftList();
+}
+
+function updateDraftList() {
+    $("draftList").innerHTML =
+        draftQuestions.map((q, i) => `
+            <div class="card">
+                <b>
+                    ${i + 1}.
+                    ${escapeHTML(q.prompt)}
+                </b>
+
+                <p>
+                    정답: ${escapeHTML(q.answer)}
+                </p>
+
+                ${q.image ?
+                    '<img src="' +
+                    escapeHTML(q.image) +
+                    '">' : ""}
+
+                <button class="danger"
+                    onclick="removeQuestion(${i})">
+                    삭제
+                </button>
+            </div>
+        `).join("") || "등록된 문제가 없습니다.";
+}
+
+function removeQuestion(i) {
+    draftQuestions.splice(i, 1);
+    updateDraftList();
+}
+
+function publishGame() {
+    const title =
+        $("gameTitle").value.trim();
+
+    if (!title) {
+        alert("게임 제목을 입력하세요.");
+        return;
+    }
+
+    if (!draftQuestions.length) {
+        alert("문제를 하나 이상 추가하세요.");
+        return;
+    }
+
+    db.games.push({
+        id: String(Date.now()),
+        title: title,
+        questions: [...draftQuestions]
+    });
+
+    save();
+    alert("게임이 저장되었습니다.");
+    showGames();
+}
+
+function showRanking() {
+    const ranking =
+        Object.entries(db.scores)
+            .sort((a, b) => b[1] - a[1]);
+
+    render(`
+        <h2>LEADERBOARD</h2>
+
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>순위</th>
+                        <th>플레이어</th>
+                        <th>포인트</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${ranking.map((player, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${escapeHTML(player[0])}</td>
+                            <td class="points">
+                                ${player[1]} P
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+    `);
+}
+
+function showSettings() {
+    render(`
+        <h2>설정</h2>
+
+        <div class="card">
+            <label>플레이어 이름</label>
+
+            <input id="playerName"
+                value="${escapeHTML(db.player)}">
+
+            <button onclick="changePlayer()">
+                플레이어 변경
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>데이터 관리</h2>
+
+            <button onclick="exportGames()">
+                게임 내보내기
+            </button>
+
+            <p>게임 파일 불러오기</p>
+
+            <input id="importFile"
+                type="file"
+                accept=".json">
+
+            <button class="danger"
+                onclick="resetPoints()">
+                전체 포인트 초기화
+            </button>
+        </div>
+    `);
+
+    $("importFile").addEventListener(
+        "change",
+        importGames
+    );
+}
+
+function changePlayer() {
+    const name =
+        $("playerName").value.trim();
+
+    if (!name) {
+        alert("이름을 입력하세요.");
+        return;
+    }
+
+    if (["__proto__", "constructor", "prototype"]
+        .includes(name)) {
+        alert("다른 이름을 사용하세요.");
+        return;
+    }
+
+    db.player = name;
+
+    if (!Object.prototype.hasOwnProperty.call(
+        db.scores, name
+    )) {
+        db.scores[name] = 0;
+    }
+
+    save();
+    updatePoints();
+    alert("플레이어가 변경되었습니다.");
+    showHome();
+}
+
+function exportGames() {
+    const blob = new Blob(
+        [JSON.stringify(db.games, null, 2)],
+        {type: "application/json"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "quiz-arena-games.json";
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importGames(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        try {
+            const games = JSON.parse(reader.result);
+
+            if (!Array.isArray(games)) {
+                throw new Error("Invalid file");
+            }
+
+            for (const game of games) {
+                if (
+                    typeof game.title !== "string" ||
+                    !Array.isArray(game.questions) ||
+                    !game.questions.length
+                ) {
+                    throw new Error("Invalid game");
+                }
+
+                for (const q of game.questions) {
+                    if (
+                        typeof q.prompt !== "string" ||
+                        typeof q.answer !== "string" ||
+                        !Array.isArray(q.wrong) ||
+                        !q.wrong.every(
+                            w => typeof w === "string"
+                        )
+                    ) {
+                        throw new Error("Invalid question");
+                    }
+
+                    if (q.image && !/^data:image\/(png|jpeg|webp|gif);base64,/i.test(q.image)) {
+                        q.image = "";
+                    }
+                }
+            }
+
+            db.games.push(...games);
+            save();
+
+            alert("게임을 불러왔습니다.");
+            showGames();
+        } catch (error) {
+            alert("올바른 퀴즈 게임 파일이 아닙니다.");
+        }
+    };
+
+    reader.readAsText(file);
+}
+
+function resetPoints() {
+    if (!confirm("모든 포인트를 초기화하시겠습니까?")) {
+        return;
+    }
+
+    Object.keys(db.scores).forEach(name => {
+        db.scores[name] = 0;
+    });
+
+    save();
+    updatePoints();
+    alert("초기화되었습니다.");
+}
+
+showHome();
+</script>
+
+</body>
+</html>

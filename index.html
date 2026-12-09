@@ -198,7 +198,7 @@ footer {
 <main id="app"></main>
 
 <footer>
-    QUIZ ARENA · VERSION 2.0
+    QUIZ ARENA · VERSION 3.0 AUTH PREVIEW
 </footer>
 
 <script>
@@ -1195,5 +1195,36 @@ function resetPoints() {
 showHome();
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+const nav=document.querySelector("nav"), b=document.createElement("button"),status=document.createElement("p");
+b.textContent="온라인 계정";nav.append(b);nav.after(status);status.style.padding="0 20px";
+document.getElementById("points").insertAdjacentText("beforebegin","로컬 연습 포인트: ");
+if(!window.supabase){status.textContent="온라인 라이브러리 로딩 실패";b.disabled=true;return;}
+const client=window.supabase.createClient("https://ebqjaxgrpfqlxrcoiees.supabase.co","sb_publishable_8-Jh5eV_d_6JwovQAXEIWg_qFo7UMeh");
+let user=null;
+function state(){status.textContent=user?"온라인 로그인: "+user.email+" (게임 및 포인트는 로컬)":"온라인 계정: 로그인하지 않음";}
+client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;state();});
+b.onclick=async()=>{
+render('<div class="card"><h2>온라인 계정</h2><form id="qa-auth"><label>이메일</label><input id="qa-email" type="email" required autocomplete="email"><label>비밀번호</label><input id="qa-password" type="password" required minlength="8" autocomplete="current-password"><button type="submit">로그인</button> <button type="button" id="qa-signup">회원가입</button></form><div id="qa-profile"></div><p id="qa-message" role="status"></p></div>');
+const form=document.getElementById("qa-auth"),msg=document.getElementById("qa-message"),profile=document.getElementById("qa-profile");
+async function display(){
+if(!msg.isConnected||!user)return;form.hidden=true;profile.replaceChildren();
+const input=document.createElement("input");input.placeholder="닉네임";input.maxLength=40;profile.append(input);
+const save=document.createElement("button");save.textContent="프로필 저장";profile.append(save);
+const logout=document.createElement("button");logout.textContent="로그아웃";profile.append(logout);
+const uid=user.id;
+save.onclick=async()=>{if(!input.value.trim()){msg.textContent="닉네임을 입력하세요.";return;}save.disabled=true;try{const {error}=await client.from("quiz_profiles").upsert({id:uid,username:input.value.trim()},{onConflict:"id"});if(error)throw error;msg.textContent="서버 프로필 저장 성공";}catch(e){msg.textContent=e.message;}finally{save.disabled=false;}};
+logout.onclick=async()=>{const {error}=await client.auth.signOut();if(error){msg.textContent=error.message;return;}user=null;state();if(msg.isConnected)b.click();};
+const {data,error}=await client.from("quiz_profiles").select("username").eq("id",uid).maybeSingle();if(error)msg.textContent=error.message;else input.value=data?.username||"";
+}
+async function account(signup){if(!form.reportValidity())return;const email=document.getElementById("qa-email").value.trim(),password=document.getElementById("qa-password").value;const buttons=form.querySelectorAll("button");buttons.forEach(x=>x.disabled=true);msg.textContent="처리 중...";try{const {data,error}=signup?await client.auth.signUp({email,password,options:{emailRedirectTo:"https://cmjndfh.netlify.app/"}}):await client.auth.signInWithPassword({email,password});if(error)throw error;user=data.session?.user||null;state();if(!msg.isConnected)return;if(user){msg.textContent="로그인 완료";await display();}else msg.textContent="이메일 인증 링크를 확인하세요.";}catch(e){msg.textContent=e.message;}finally{buttons.forEach(x=>x.disabled=false);}}
+form.onsubmit=e=>{e.preventDefault();account(false);};document.getElementById("qa-signup").onclick=()=>account(true);
+if(user)await display();
+};
+client.auth.getSession().then(({data,error})=>{if(error){status.textContent=error.message;return;}user=data.session?.user||null;state();}).catch(e=>status.textContent=e.message);
+})();
+</script>
 </body>
 </html>

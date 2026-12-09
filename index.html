@@ -198,7 +198,7 @@ footer {
 <main id="app"></main>
 
 <footer>
-    QUIZ ARENA · VERSION 3.0 AUTH PREVIEW
+    QUIZ ARENA · VERSION 4.0 MULTIPLAYER PREVIEW
 </footer>
 
 <script>
@@ -1223,6 +1223,48 @@ async function account(signup){if(!form.reportValidity())return;const email=docu
 form.onsubmit=e=>{e.preventDefault();account(false);};document.getElementById("qa-signup").onclick=()=>account(true);
 if(user)await display();
 };
+
+const mp=document.createElement("button");mp.textContent="멀티플레이";nav.append(mp);
+let roomCode=new URLSearchParams(location.search).get("room")||"", mpEpoch=0, mpTimer=null;
+function stopMP(){mpEpoch++;clearTimeout(mpTimer);}
+nav.addEventListener("click",e=>{if(e.target!==mp&&e.target.closest("button"))stopMP();},true);
+async function rpc(action,code,payload={}){const {data,error}=await client.rpc("quiz_mp_action",{a:action,c:code,payload});if(error)throw error;return data;}
+function mpMessage(e){const p=document.getElementById("qa-mp-error");if(p)p.textContent=e.message||String(e);}
+function mpHome(){
+stopMP();
+render('<div class="card" id="qa-mp-panel"><h2>온라인 멀티플레이</h2><p>로그인 및 닉네임 저장 후 참가할 수 있습니다. 방당 최대 20명.</p><label>게임 선택</label><select id="mp-game"></select><label>제한 시간</label><select id="mp-seconds"><option>15</option><option>30</option><option>60</option></select><button id="mp-create">게임방 만들기</button><hr><label>초대 코드 또는 링크</label><input id="mp-code"><button id="mp-join">게임 참가</button><p id="qa-mp-error" role="status"></p></div>');
+const select=document.getElementById("mp-game");db.games.forEach((g,i)=>select.add(new Option(g.title,String(i))));
+document.getElementById("mp-code").value=roomCode;
+const epoch=mpEpoch;
+async function enter(action,code,payload){if(!user){mpMessage(new Error("온라인 계정 메뉴에서 로그인하고 닉네임을 저장하세요."));return;}const buttons=document.querySelectorAll("#qa-mp-panel button");buttons.forEach(x=>x.disabled=true);try{const data=await rpc(action,code,payload);if(epoch!==mpEpoch)return;roomCode=data.code;history.replaceState(null,"",location.pathname+"?room="+encodeURIComponent(roomCode));openRoom(data);}catch(e){if(epoch===mpEpoch)mpMessage(e);}finally{buttons.forEach(x=>x.disabled=false);}}
+document.getElementById("mp-create").onclick=()=>{const g=db.games[Number(select.value)];if(!g)return;enter("create","",{title:g.title,seconds:Number(document.getElementById("mp-seconds").value),questions:g.questions.map(q=>({prompt:q.prompt,answer:q.answer,options:[...new Set([q.answer,...q.wrong])],image:q.image||""}))});};
+document.getElementById("mp-join").onclick=()=>{let c=document.getElementById("mp-code").value.trim();try{c=new URL(c).searchParams.get("room")||"";}catch(e){}if(!/^[a-f0-9]{32}$/.test(c)){mpMessage(new Error("유효한 초대 링크 또는 코드를 입력하세요."));return;}enter("join",c,{});};
+}
+function openRoom(initial){
+stopMP();const epoch=mpEpoch;let busy=false,last=null;
+render('<div class="card" id="qa-mp-panel"><h2 id="mp-title"></h2><p id="mp-phase"></p><input id="mp-link" readonly><button id="mp-copy">초대 링크 복사</button><button class="secondary" id="mp-leave">나가기</button><div id="mp-control"></div><div id="mp-question"></div><h3>방 순위표</h3><div id="mp-ranking"></div><p id="qa-mp-error" role="status"></p></div>');
+const link=document.getElementById("mp-link");link.value=location.origin+location.pathname+"?room="+encodeURIComponent(roomCode);
+document.getElementById("mp-copy").onclick=async()=>{try{await navigator.clipboard.writeText(link.value);document.getElementById("qa-mp-error").textContent="초대 링크 복사 완료";}catch(e){link.select();document.getElementById("qa-mp-error").textContent="선택된 링크를 직접 복사하세요."; }};
+document.getElementById("mp-leave").onclick=()=>{roomCode="";history.replaceState(null,"",location.pathname);mpHome();};
+async function action(a,payload={}){if(busy||epoch!==mpEpoch)return;busy=true;try{const d=await rpc(a,roomCode,payload);if(epoch===mpEpoch)draw(d);}catch(e){if(epoch===mpEpoch)mpMessage(e);}finally{busy=false;}}
+function draw(d){
+if(epoch!==mpEpoch||!document.getElementById("qa-mp-panel"))return;
+last=d;document.getElementById("mp-title").textContent=d.title;
+document.getElementById("mp-phase").textContent=d.phase==="waiting"?"대기실 · "+d.players.length+" / 20명":d.phase==="finished"?"게임 종료":"문제 "+(d.idx+1)+" / "+d.total+" · 남은 시간 "+d.remaining+"초 · 제출 "+d.answered_count+"/"+d.players.length;
+const rank=document.getElementById("mp-ranking");rank.replaceChildren();d.players.forEach((p,i)=>{const row=document.createElement("p");row.textContent=(i+1)+". "+p.name+" — "+p.score+" P";rank.append(row);});
+const controls=document.getElementById("mp-control");controls.replaceChildren();
+if(d.host&&d.phase!=="finished"){const button=document.createElement("button");button.textContent=d.phase==="waiting"?"게임 시작":"다음 문제 / 종료";button.disabled=d.phase==="playing"&&d.remaining>0&&d.answered_count<d.players.length;button.onclick=()=>action(d.phase==="waiting"?"start":"next");controls.append(button);}
+const q=document.getElementById("mp-question");q.replaceChildren();
+if(d.phase==="playing"&&d.question){const h=document.createElement("h2");h.textContent=d.question.prompt;q.append(h);
+if(/^data:image\/(png|jpeg|webp|gif);base64,/i.test(d.question.image||"")){const image=document.createElement("img");image.src=d.question.image;image.alt="퀴즈 이미지";q.append(image);}
+d.question.options.forEach(option=>{const b=document.createElement("button");b.className="answer";b.textContent=option;b.disabled=d.answered||d.remaining<=0;b.onclick=()=>action("answer",{idx:d.idx,answer:option});q.append(b);});if(d.answered){const p=document.createElement("p");p.textContent="제출 완료. 다음 문제를 기다리세요.";q.append(p);}}
+}
+async function poll(){if(epoch!==mpEpoch||!document.getElementById("qa-mp-panel"))return;if(!busy){busy=true;try{const d=await rpc("state",roomCode);if(epoch===mpEpoch)draw(d);}catch(e){if(epoch===mpEpoch)mpMessage(e);}finally{busy=false;}}if(epoch===mpEpoch&&last?.phase!=="finished")mpTimer=setTimeout(poll,2500);}
+draw(initial);if(initial.phase!=="finished")mpTimer=setTimeout(poll,2500);
+}
+mp.onclick=mpHome;
+if(roomCode)mpHome();
+
 client.auth.getSession().then(({data,error})=>{if(error){status.textContent=error.message;return;}user=data.session?.user||null;state();}).catch(e=>status.textContent=e.message);
 })();
 </script>
